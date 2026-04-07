@@ -1,0 +1,333 @@
+//Obtain the IPv4 address from the user. The program should accept any of these formats: binary, dotted-decimal, or hexadecimal, and convert the address into the format specified by the user (binary, dotted-decimal, or hexadecimal)
+
+//Code- 
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+
+int binaryToDecimal(char *bin) {
+    return (int)strtol(bin, NULL, 2);
+}
+
+int hexToDecimal(char *hex) {
+    return (int)strtol(hex, NULL, 16);
+}
+
+void printBinary(int n) {
+    for(int i = 7; i >= 0; i--)
+        printf("%d", (n >> i) & 1);
+}
+
+void printHex(int n) {
+    printf("%02X", n);
+}
+
+// Function to check if string is valid binary
+int isValidBinary(char *str) {
+    for(int i = 0; str[i]; i++) {
+        if(str[i] != '0' && str[i] != '1')
+            return 0;
+    }
+    return 1;
+}
+
+// Function to check if string is valid hex
+int isValidHex(char *str) {
+    for(int i = 0; str[i]; i++) {
+        if(!isxdigit(str[i]))
+            return 0;
+    }
+    return 1;
+}
+
+int main() {
+    int inputChoice, outputChoice;
+    char ip[50];
+    int octets[4];
+
+    printf("Select Input Format:\n");
+    printf("1. Dotted Decimal\n2. Binary\n3. Hexadecimal\n");
+    printf("Enter choice: ");
+    scanf("%d", &inputChoice);
+
+    if(inputChoice < 1 || inputChoice > 3) {
+        printf("Invalid input format choice!\n");
+        return 1;
+    }
+
+    printf("Enter IPv4 address: ");
+    scanf("%49s", ip);
+
+    char *token = strtok(ip, ".");
+    int i = 0;
+
+    while(token != NULL) {
+        if(i >= 4) {
+            printf("Invalid IPv4 format! Too many octets.\n");
+            return 1;
+        }
+
+        if(inputChoice == 1) { // Decimal
+            for(int j = 0; token[j]; j++) {
+                if(!isdigit(token[j])) {
+                    printf("Invalid decimal input!\n");
+                    return 1;
+                }
+            }
+            octets[i] = atoi(token);
+        }
+
+        else if(inputChoice == 2) { // Binary
+            if(strlen(token) > 8 || !isValidBinary(token)) {
+                printf("Invalid binary octet!\n");
+                return 1;
+            }
+            octets[i] = binaryToDecimal(token);
+        }
+
+        else if(inputChoice == 3) { // Hex
+            if(strlen(token) > 2 || !isValidHex(token)) {
+                printf("Invalid hex octet!\n");
+                return 1;
+            }
+            octets[i] = hexToDecimal(token);
+        }
+
+        // Range check
+        if(octets[i] < 0 || octets[i] > 255) {
+            printf("Invalid IP address! Octet out of range.\n");
+            return 1;
+        }
+
+        i++;
+        token = strtok(NULL, ".");
+    }
+
+    if(i != 4) {
+        printf("Invalid IPv4 format! Must have 4 octets.\n");
+        return 1;
+    }
+
+    printf("\nSelect Output Format:\n");
+    printf("1. Dotted Decimal\n2. Binary\n3. Hexadecimal\n");
+    printf("Enter choice: ");
+    scanf("%d", &outputChoice);
+
+    if(outputChoice < 1 || outputChoice > 3) {
+        printf("Invalid output format choice!\n");
+        return 1;
+    }
+
+    printf("\nConverted Address:\n");
+
+    if(outputChoice == 1) {
+        for(i = 0; i < 4; i++)
+            printf("%d%s", octets[i], (i < 3 ? "." : ""));
+    }
+
+    else if(outputChoice == 2) {
+        for(i = 0; i < 4; i++) {
+            printBinary(octets[i]);
+            if(i < 3) printf(".");
+        }
+    }
+
+    else if(outputChoice == 3) {
+        for(i = 0; i < 4; i++) {
+            printHex(octets[i]);
+            if(i < 3) printf(".");
+        }
+    }
+
+    printf("\n");
+    return 0;
+}
+
+//Prompt the user to enter the followings:
+IPv4 address
+Addressing type: classless / classful
+Subnet mask (optional)
+Number of bits allocated to the network ID (if using classless addressing)
+Number of subnets
+Then calculate the following for each subnetwork
+(i) Identify the class name (if using classful addressing)
+(ii) Subnet mask
+(iii) Network ID
+(iv) Host ID
+(v) Total number of addresses
+(vi) First address
+(vii) Last address
+(viii) Broadcast address
+
+
+//CODE- 
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+#include <ctype.h>
+
+int binaryToDecimal(char *bin){
+    return (int)strtol(bin,NULL,2);
+}
+
+int hexToDecimal(char *hex){
+    return (int)strtol(hex,NULL,16);
+}
+
+void printIP(unsigned long ip){
+    printf("%lu.%lu.%lu.%lu",
+           (ip>>24)&255,
+           (ip>>16)&255,
+           (ip>>8)&255,
+           ip&255);
+}
+
+char* getClassName(int firstOctet){
+    if(firstOctet>=1 && firstOctet<=126) return "Class A";
+    else if(firstOctet>=128 && firstOctet<=191) return "Class B";
+    else if(firstOctet>=192 && firstOctet<=223) return "Class C";
+    else return "Unknown";
+}
+
+// Count number of 1s in mask → CIDR
+int maskToCIDR(unsigned long mask){
+    int count = 0;
+    for(int i=31;i>=0;i--){
+        if((mask>>i)&1) count++;
+    }
+    return count;
+}
+
+int main(){
+    int formatChoice;
+    char ip[50];
+    int octets[4];
+
+    printf("Select Input Format:\n1. Decimal\n2. Binary\n3. Hex\nChoice: ");
+    scanf("%d",&formatChoice);
+
+    printf("Enter IPv4 Address: ");
+    scanf("%s",ip);
+
+    char *token=strtok(ip,".");
+    int i=0;
+
+    while(token!=NULL){
+        if(formatChoice==1) octets[i]=atoi(token);
+        else if(formatChoice==2) octets[i]=binaryToDecimal(token);
+        else if(formatChoice==3) octets[i]=hexToDecimal(token);
+        i++;
+        token=strtok(NULL,".");
+    }
+
+    if(i!=4){
+        printf("Invalid IP\n");
+        return 1;
+    }
+
+    unsigned long ipDecimal =
+        (octets[0]<<24) |
+        (octets[1]<<16) |
+        (octets[2]<<8) |
+        octets[3];
+
+    int typeChoice;
+    printf("\nAddressing Type:\n1. Classful\n2. Classless\nChoice: ");
+    scanf("%d",&typeChoice);
+
+    int cidr;
+
+    if(typeChoice==1){
+        printf("Class: %s\n", getClassName(octets[0]));
+        if(octets[0]<=126) cidr=8;
+        else if(octets[0]<=191) cidr=16;
+        else cidr=24;
+    }
+    else{
+        printf("Enter CIDR (network bits): ");
+        scanf("%d",&cidr);
+    }
+
+    // Optional mask
+    char choice;
+    unsigned long mask;
+
+    printf("Do you want to enter subnet mask manually? (y/n): ");
+    scanf(" %c",&choice);
+
+    if(choice=='y'){
+        int m[4];
+        printf("Enter mask: ");
+        scanf("%d.%d.%d.%d",&m[0],&m[1],&m[2],&m[3]);
+        mask = (m[0]<<24)|(m[1]<<16)|(m[2]<<8)|m[3];
+
+        cidr = maskToCIDR(mask); // sync CIDR
+    }
+    else{
+        mask = (cidr==0)?0:(0xFFFFFFFF << (32-cidr));
+    }
+
+    int numSubnets;
+    printf("Enter number of subnets: ");
+    scanf("%d",&numSubnets);
+
+    int subnetBits = ceil(log2(numSubnets));
+    int newCIDR = cidr + subnetBits;
+
+    if(newCIDR > 32){
+        printf("Invalid subnetting!\n");
+        return 1;
+    }
+
+    unsigned long newMask = (newCIDR==0)?0:(0xFFFFFFFF << (32-newCIDR));
+    int hostBits = 32 - newCIDR;
+    unsigned long subnetSize = 1UL << hostBits;
+
+    unsigned long baseNetwork = ipDecimal & newMask;
+
+    printf("\n========== SUBNET DETAILS ==========\n");
+
+    for(int s=0; s<numSubnets; s++){
+
+        unsigned long network = baseNetwork + (s * subnetSize);
+        unsigned long broadcast = network + subnetSize - 1;
+        unsigned long first = network + 1;
+        unsigned long last = broadcast - 1;
+
+        // Host ID relative to subnet
+        unsigned long hostID = ipDecimal - network;
+
+        printf("\n--- Subnet %d ---\n", s+1);
+
+        if(typeChoice==1)
+            printf("Class: %s\n", getClassName(octets[0]));
+
+        printf("Subnet Mask: ");
+        printIP(newMask);
+        printf(" (/%d)\n", newCIDR);
+
+        printf("Network ID: ");
+        printIP(network);
+
+        printf("\nHost ID: %lu", hostID);
+
+        printf("\nTotal Addresses: %lu", subnetSize);
+
+        printf("\nFirst Address: ");
+        printIP(first);
+
+        printf("\nLast Address: ");
+        printIP(last);
+
+        printf("\nBroadcast Address: ");
+        printIP(broadcast);
+
+        printf("\n");
+    }
+
+    return 0;
+}
