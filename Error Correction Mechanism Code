@@ -8,10 +8,10 @@ void VRC() {
     printf("Do you want to send or receive the data? ");
     scanf("%s", mode);
 
-    printf("Which parity generator do you want to use (odd/even)? ");
+    printf("Which parity generator do you want to use odd/even ? ");
     scanf("%s", parity);
 
-    printf("Enter the data: ");
+    printf("Enter the original data\n");
     scanf("%s", data);
 
     int ones = 0;
@@ -20,31 +20,35 @@ void VRC() {
 
     if (strcmp(mode, "send") == 0) {
         int p;
+
         if (strcmp(parity, "even") == 0)
             p = (ones % 2 == 0) ? 0 : 1;
         else
             p = (ones % 2 == 0) ? 1 : 0;
 
-        printf("\nOriginal Input: %s\n", data);
-        printf("Used Parity: %s\n", parity);
-        printf("Generated Bit: %d\n", p);
-        printf("Transmitted: %s%d\n", data, p);
-    } else {
+        printf("Output/Result:\n");
+        printf("Original Input: %s\n", data);
+        printf("Used Parity Generator: %s\n", parity);
+        printf("Generated Redundant bit : %d\n", p);
+        printf("Bits to be transmitted : %s%d\n", data, p);
+    }
+
+    else {
         if (strcmp(parity, "even") == 0) {
             if (ones % 2 == 0)
-                printf("\nNo Error Detected\n");
+                printf("No Error Detected\n");
             else
-                printf("\nError Detected\n");
+                printf("Error Detected\n");
         } else {
             if (ones % 2 != 0)
-                printf("\nNo Error Detected\n");
+                printf("No Error Detected\n");
             else
-                printf("\nError Detected\n");
+                printf("Error Detected\n");
         }
     }
 }
 
-// ---------------- LRC (TRUE IMPLEMENTATION) ----------------
+// ---------------- LRC (TRUE) ----------------
 void LRC() {
     int rows, cols;
     char data[20][20], mode[10], parity[10];
@@ -52,10 +56,10 @@ void LRC() {
     printf("Do you want to send or receive the data? ");
     scanf("%s", mode);
 
-    printf("Which parity generator (odd/even)? ");
+    printf("Which parity generator do you want to use odd/even ? ");
     scanf("%s", parity);
 
-    printf("Enter number of blocks (rows): ");
+    printf("Enter number of blocks: ");
     scanf("%d", &rows);
 
     printf("Enter number of bits per block: ");
@@ -80,13 +84,17 @@ void LRC() {
     lrc[cols] = '\0';
 
     if (strcmp(mode, "send") == 0) {
-        printf("\nLRC: %s\n", lrc);
-        printf("Transmitted Data:\n");
+        printf("Output/Result:\n");
+        printf("LRC: %s\n", lrc);
+        printf("Bits to be transmitted:\n");
         for (int i = 0; i < rows; i++)
             printf("%s\n", data[i]);
         printf("%s\n", lrc);
-    } else {
+    }
+
+    else {
         int error = 0;
+
         for (int j = 0; j < cols; j++) {
             int count = 0;
             for (int i = 0; i < rows; i++)
@@ -100,32 +108,32 @@ void LRC() {
         }
 
         if (error)
-            printf("\nError Detected\n");
+            printf("Error Detected\n");
         else
-            printf("\nNo Error Detected\n");
+            printf("No Error Detected\n");
     }
 }
 
-// ---------------- CRC (FULLY CORRECT) ----------------
+// ---------------- CRC ----------------
 void CRC() {
     char data[100], divisor[50], mode[10];
-    char temp[100], remainder[50];
+    char temp[200], remainder[50];
 
     printf("Do you want to send or receive the data? ");
     scanf("%s", mode);
 
-    printf("Enter data: ");
+    printf("Enter the data: ");
     scanf("%s", data);
 
-    printf("Enter divisor: ");
+    printf("Enter the divisor: ");
     scanf("%s", divisor);
 
     int data_len = strlen(data);
     int div_len = strlen(divisor);
 
-    strcpy(temp, data);
-
     if (strcmp(mode, "send") == 0) {
+        strcpy(temp, data);
+
         for (int i = 0; i < div_len - 1; i++)
             strcat(temp, "0");
 
@@ -136,39 +144,42 @@ void CRC() {
             }
         }
 
-        strncpy(remainder, temp + strlen(data), div_len - 1);
+        strncpy(remainder, temp + data_len, div_len - 1);
         remainder[div_len - 1] = '\0';
 
-        printf("\nCRC Remainder: %s\n", remainder);
-        printf("Transmitted Data: %s%s\n", data, remainder);
+        printf("Output/Result:\n");
+        printf("CRC Remainder: %s\n", remainder);
+        printf("Bits to be transmitted: %s%s\n", data, remainder);
     }
 
-    else { // RECEIVE
-        for (int i = 0; i <= strlen(data) - div_len; i++) {
-            if (data[i] == '1') {
+    else {
+        strcpy(temp, data);
+
+        for (int i = 0; i <= strlen(temp) - div_len; i++) {
+            if (temp[i] == '1') {
                 for (int j = 0; j < div_len; j++)
-                    data[i + j] = (data[i + j] == divisor[j]) ? '0' : '1';
+                    temp[i + j] = (temp[i + j] == divisor[j]) ? '0' : '1';
             }
         }
 
         int error = 0;
-        for (int i = strlen(data) - (div_len - 1); i < strlen(data); i++) {
-            if (data[i] == '1') {
+        for (int i = strlen(temp) - (div_len - 1); i < strlen(temp); i++) {
+            if (temp[i] == '1') {
                 error = 1;
                 break;
             }
         }
 
         if (error)
-            printf("\nError Detected\n");
+            printf("Error Detected\n");
         else
-            printf("\nNo Error Detected\n");
+            printf("No Error Detected\n");
     }
 }
 
-// ---------------- CHECKSUM (PROPER 1'S COMPLEMENT) ----------------
+// ---------------- CHECKSUM ----------------
 void Checksum() {
-    int n, sum = 0, data, checksum, mode_flag;
+    int n, sum = 0, data, recv;
     char mode[10];
 
     printf("Do you want to send or receive the data? ");
@@ -182,27 +193,27 @@ void Checksum() {
         scanf("%d", &data);
         sum += data;
 
-        // carry wrap-around
         if (sum >> 16)
             sum = (sum & 0xFFFF) + 1;
     }
 
     if (strcmp(mode, "send") == 0) {
-        checksum = ~sum & 0xFFFF;
-        printf("\nGenerated Checksum: %d\n", checksum);
+        int checksum = ~sum & 0xFFFF;
+
+        printf("Output/Result:\n");
+        printf("Generated Checksum: %d\n", checksum);
     }
 
     else {
-        int recv;
         printf("Enter received checksum: ");
         scanf("%d", &recv);
 
         sum += recv;
 
         if ((sum & 0xFFFF) == 0xFFFF)
-            printf("\nNo Error Detected\n");
+            printf("No Error Detected\n");
         else
-            printf("\nError Detected\n");
+            printf("Error Detected\n");
     }
 }
 
@@ -210,7 +221,9 @@ void Checksum() {
 int main() {
     int choice;
 
-    printf("Choose:\n1.VRC\n2.LRC\n3.CRC\n4.Checksum\n");
+    printf("Choose any one of the following\n");
+    printf("1. VRC\n2. LRC\n3. CRC\n4. Checksum\n");
+
     scanf("%d", &choice);
 
     switch (choice) {
@@ -218,7 +231,7 @@ int main() {
         case 2: LRC(); break;
         case 3: CRC(); break;
         case 4: Checksum(); break;
-        default: printf("Invalid choice\n");
+        default: printf("Invalid Choice\n");
     }
 
     return 0;
